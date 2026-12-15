@@ -70,6 +70,7 @@ func (h HelpOverlay) View() string {
 		{"j / ↓", "Move down"},
 		{"k / ↑", "Move up"},
 		{"gg / G", "Go to top / bottom (rows, links or text)"},
+		{"zz / zt / zb", "Scroll the cursor row to middle / top / bottom"},
 		{"Tab / h l / ← →", "Next / prev tab"},
 		{"0–9", "Jump to tab by index"},
 		{"+", "Add new tab"},

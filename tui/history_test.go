@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -197,5 +198,42 @@ func TestFieldDiscoveryKey(t *testing.T) {
 	}
 	if _, cmd := a.Update(tea.KeyMsg{Type: tea.KeyCtrlF}); cmd == nil {
 		t.Error("ctrl+f does not list the fields")
+	}
+}
+
+// On the Links tab zz / zt / zb scroll the highlighted link to the middle /
+// top / bottom of the view; on Description they do nothing.
+func TestLinksZMotions(t *testing.T) {
+	a := newTestApp(t)
+	a.view = viewDetail
+	a = a.pushHistory("P-1")
+	var links []string
+	for i := 1; i <= 60; i++ {
+		links = append(links, fmt.Sprintf("C-%d", i))
+	}
+	a = send(t, a, fetched("P-1", links...), tea.WindowSizeMsg{Width: 120, Height: 30})
+	if got := send(t, a, keyMsg("z"), keyMsg("t")).sizedDetail().vp.YOffset; got != 0 {
+		t.Errorf("zt on Description scrolled to %d", got)
+	}
+
+	a = send(t, a, keyMsg("right"), keyMsg("right"))
+	for i := 0; i < 30; i++ {
+		a = send(t, a, keyMsg("j"))
+	}
+	line := linkRowLine(a.detail.issue.Links, a.detail.linkCursor)
+	h := a.sizedDetail().vp.Height
+	for _, tc := range []struct {
+		keys string
+		want int
+	}{
+		{"zt", line},
+		{"zb", line - h + 1},
+		{"zz", line - (h-1)/2},
+	} {
+		a = send(t, a, keyMsg(tc.keys[:1]), keyMsg(tc.keys[1:]))
+		// What is drawn: the view sized for the screen.
+		if got := a.sizedDetail().vp.YOffset; got != tc.want {
+			t.Errorf("%s: YOffset %d, want %d (link line %d, height %d)", tc.keys, got, tc.want, line, h)
+		}
 	}
 }

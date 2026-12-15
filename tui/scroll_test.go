@@ -89,3 +89,52 @@ func TestPositionLineCountsRowsOutOfView(t *testing.T) {
 		t.Error("position line not rendered")
 	}
 }
+
+// zz / zt / zb scroll the cursor row to the middle / top / bottom of the
+// visible rows without moving the cursor.
+func TestScrollCursorZMotions(t *testing.T) {
+	a := longListApp(t, 50, 50)
+	for i := 0; i < 20; i++ {
+		a = send(t, a, keyMsg("j"))
+	}
+	l := a.tabs[1].list
+	vis := l.visibleRows()
+	row := func(a App) int { l := a.tabs[1].list; return l.cursor - l.offset }
+
+	for _, tc := range []struct {
+		keys string
+		want int
+	}{
+		{"zt", scrollMargin},
+		{"zb", vis - 1 - scrollMargin},
+		{"zz", (vis - 1) / 2},
+	} {
+		a = send(t, a, keyMsg(tc.keys[:1]), keyMsg(tc.keys[1:]))
+		if selectedKey(a) != "P-21" {
+			t.Fatalf("%s moved the cursor to %s", tc.keys, selectedKey(a))
+		}
+		if got := row(a); got != tc.want {
+			t.Errorf("%s: cursor on screen row %d, want %d", tc.keys, got, tc.want)
+		}
+		if !keyOnScreen(stripANSI(a.View()), "P-21") {
+			t.Errorf("%s: P-21 is not on screen", tc.keys)
+		}
+	}
+
+	// Near the top there is nothing above to scroll in: the list stays put.
+	a = send(t, a, keyMsg("g"), keyMsg("g"), keyMsg("j"), keyMsg("z"), keyMsg("b"))
+	if l := a.tabs[1].list; l.offset != 0 || selectedKey(a) != "P-2" {
+		t.Errorf("zb near the top: offset %d, cursor %s", l.offset, selectedKey(a))
+	}
+
+	// z followed by another key cancels the motion; that key still works.
+	a = send(t, a, keyMsg("z"), keyMsg("j"))
+	if selectedKey(a) != "P-3" || a.pendingPrefix != "" {
+		t.Errorf("z j: cursor %s, pending %q", selectedKey(a), a.pendingPrefix)
+	}
+	// g z is not a motion either: z starts a new one.
+	a = send(t, a, keyMsg("g"), keyMsg("z"))
+	if a.pendingPrefix != "z" || selectedKey(a) != "P-3" {
+		t.Errorf("g z: cursor %s, pending %q", selectedKey(a), a.pendingPrefix)
+	}
+}
