@@ -13,6 +13,8 @@ tabs:
     jql: assignee = currentUser() AND status = "In Progress"
   - name: Review
     jql: assignee = currentUser() AND status = "In Review"
+  - name: Backlog
+    jql: project = PLATFORM AND status = Backlog
 
 list:
   columns:

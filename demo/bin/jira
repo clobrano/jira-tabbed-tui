@@ -183,6 +183,41 @@ JSON
     exit 0
   fi
 
+  # "Backlog" tab: long enough to scroll, to show zz / zt / zb.
+  if [[ "$args" == *"Backlog"* ]]; then
+    summaries=(
+      "Audit unused feature flags" "Migrate cron jobs to the scheduler" "Document the release checklist"
+      "Add retries to the webhook sender" "Drop support for API v1" "Cache avatar thumbnails"
+      "Paginate the audit log" "Add dark mode to the admin panel" "Rotate staging credentials"
+      "Speed up the integration test suite" "Translate onboarding emails" "Add CSV import for users"
+      "Show build status on the dashboard" "Clean up orphaned S3 uploads" "Rate-limit password resets"
+      "Add keyboard shortcuts to the editor" "Upgrade the Postgres driver" "Alert on queue backlog growth"
+      "Compress API responses" "Add SSO for the support portal" "Archive inactive projects"
+      "Expose metrics for the cache layer" "Fix timezone in weekly digests" "Add bulk edit for tickets"
+      "Lazy-load the settings page" "Validate webhook signatures" "Add tags to saved searches"
+      "Retire the legacy billing job" "Add search to the changelog" "Support markdown in comments"
+      "Trim log retention to 30 days" "Add a health check for workers" "Warn on unsaved form changes"
+      "Add export to the reports page" "Shorten cold-start time" "Add audit events for logins"
+      "Make tables sortable by date" "Add a status page link to the footer" "Batch notification emails"
+      "Review dependency licences"
+    )
+    types=(Task Story Bug Task Story)
+    prios=(Low Medium Medium Low High)
+    # Two areas of the same chores: 80 rows, well over a screen.
+    areas=(web api)
+    n=$(( ${#summaries[@]} * ${#areas[@]} ))
+    printf '{ "total": %d, "issues": [\n' "$n"
+    for (( i = 0; i < n; i++ )); do
+      [[ $i -gt 0 ]] && printf ',\n'
+      s=${summaries[$((i % ${#summaries[@]}))]}
+      a=${areas[$((i / ${#summaries[@]}))]}
+      printf '  { "key": "PLATFORM-%d", "fields": { "summary": "%s (%s)", "issuetype": {"name":"%s"}, "priority": {"name":"%s"}, "status": {"name":"Backlog"}, "assignee": null, "created":"2026-08-01T09:00:00.000+0000", "updated":"2026-09-01T09:00:00.000+0000", "labels":[] } }' \
+        $((239 - i)) "$s" "$a" "${types[$((i % 5))]}" "${prios[$((i % 5))]}"
+    done
+    printf '\n]}\n'
+    exit 0
+  fi
+
   # Default: the "Assigned" tab (everything on my plate).
   cat <<'JSON'
 { "total": 6, "issues": [

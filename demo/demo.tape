@@ -49,6 +49,23 @@ Tab
 Sleep 1.2s
 Tab
 Sleep 1.2s
+
+# --- a long tab: vim motions G, then zz / zt / zb scroll around the cursor ---
+Type "4"
+Sleep 1.5s
+Type "G"
+Sleep 1s
+Type@25ms "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+Sleep 1s
+Type "zz"
+Sleep 1.5s
+Type "zt"
+Sleep 1.5s
+Type "zb"
+Sleep 1.5s
+Type "gg"
+Sleep 1s
+
 Type "1"
 Sleep 1s
 Type "kkk"

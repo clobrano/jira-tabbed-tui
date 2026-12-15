@@ -37,16 +37,19 @@ any real one for the duration of the recording, starts the mock REST API on
 `localhost:8642`, launches `jira-tabbed-tui --config demo/config.yaml`, then:
 
 1. browses the board and switches tabs;
-2. copies an issue URL with the copy picker (`Y` then `u`);
-3. opens the issue and walks its body tabs to **Links**;
-4. shows the grouped links (Jira issues with their type, pull requests with
+2. jumps to the long **Backlog** tab, goes to the bottom (`G`), and scrolls
+   the cursor row to the middle, top and bottom of the screen (`zz`, `zt`,
+   `zb`), then back to the top (`gg`);
+3. copies an issue URL with the copy picker (`Y` then `u`);
+4. opens the issue and walks its body tabs to **Links**;
+5. shows the grouped links (Jira issues with their type, pull requests with
    their state, web links), then follows links three issues deep and steps back
    (`Ctrl+o`) and forward (`Ctrl+i`) — the breadcrumb tracks the depth and the
    same link is highlighted each time;
-5. changes the status of the highlighted linked issue right from the Links tab
+6. changes the status of the highlighted linked issue right from the Links tab
    (`m`), without opening it;
-6. copies the issue's key and summary (`Y`, mark both, `Enter`);
-7. shows the help overlay, then quits and stops the mock API.
+7. copies the issue's key and summary (`Y`, mark both, `Enter`);
+8. shows the help overlay, then quits and stops the mock API.
 
 Output is written to `demo/demo.gif`.
 
