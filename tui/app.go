@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -89,6 +90,7 @@ type browserOpenDoneMsg struct {
 
 // App is the root Bubbletea model.
 type App struct {
+	keyEcho      keyEcho // screencast-style line of the keys just pressed (off by default)
 	cfg          config.Config
 	configPath   string
 	runner       backend.Runner
@@ -206,6 +208,7 @@ func New(cfg config.Config, configPath string, runner backend.Runner) App {
 		detailHistIdx: -1,
 		server:        backend.ServerHost(cfg.Backend.URL),
 		now:           time.Now,
+		keyEcho:       keyEcho{on: os.Getenv(keyEchoEnv) != ""},
 	}
 }
 
@@ -232,7 +235,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// ── window size ──────────────────────────────────────────────────────────
 	case tea.WindowSizeMsg:
 		a.width = msg.Width
-		a.height = msg.Height
+		a.height = msg.Height - a.keyEcho.lines() // the key echo has the last line
 		a = a.resizeAll()
 		return a, nil
 
@@ -600,6 +603,7 @@ func (a App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// ── keyboard ─────────────────────────────────────────────────────────────
 	case tea.KeyMsg:
+		a.keyEcho = a.keyEcho.add(msg.String(), a.now())
 		return a.handleKey(msg)
 	}
 
@@ -1130,6 +1134,17 @@ func (a App) forwardToOverlay(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (a App) View() string {
+	if a.width == 0 || !a.keyEcho.on {
+		return a.screen()
+	}
+	// The key echo goes on the line below the screen.
+	screen := a.screen()
+	pad := max(a.height-lipgloss.Height(screen), 0)
+	return screen + strings.Repeat("\n", pad) + "\n" + a.keyEcho.view(a.width)
+}
+
+// screen is everything but the key echo.
+func (a App) screen() string {
 	if a.width == 0 {
 		return ""
 	}
