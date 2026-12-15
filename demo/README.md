@@ -55,6 +55,8 @@ Output is written to `demo/demo.gif`.
 
 ## Notes
 
+- The tape sets `JIRA_TABBED_TUI_SHOW_KEYS=1`, so the bottom line of the GIF
+  shows the keys being pressed.
 - `demo/bin/jira` is a stand-in for [`ankitpokhrel/jira-cli`][jira-cli] that
   understands only what the demo exercises (`me`, `issue list --raw`,
   `issue view --raw`, `issue move`). Do **not** add it to your real `PATH`.

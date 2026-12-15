@@ -339,6 +339,13 @@ The clipboard is written with `xclip`/`xsel`/`wl-copy` (Linux) or `pbcopy`
 sequence is used instead. The URL needs a Jira server, taken from
 `backend.url` or jira-cli's config.
 
+### Showing keystrokes (screencasts)
+
+Set `JIRA_TABBED_TUI_SHOW_KEYS=1` to show the keys you press on a line at the
+bottom of the screen, like a screencast tool, so a recording or a demo makes
+clear what drives it. Repeats are counted (`k ×40`), and a pause of a few
+seconds starts a new sequence. The demo GIF uses it.
+
 ## How it works
 
 `jira-tabbed-tui` is a [Bubble Tea][bubbletea] application. At a glance:

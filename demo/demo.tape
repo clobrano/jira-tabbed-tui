@@ -25,7 +25,7 @@ Set TypingSpeed 60ms
 Hide
 Type "export DEMO_BIN=$(mktemp -d) && go build -o $DEMO_BIN/jira-tabbed-tui ."
 Enter
-Type "export PATH=$DEMO_BIN:$PWD/demo/bin:$PATH JIRA_API_TOKEN=demo-token JIRA_DEMO_STATE=$(mktemp) GITHUB_API_URL=http://localhost:8642/github"
+Type "export PATH=$DEMO_BIN:$PWD/demo/bin:$PATH JIRA_API_TOKEN=demo-token JIRA_TABBED_TUI_SHOW_KEYS=1 JIRA_DEMO_STATE=$(mktemp) GITHUB_API_URL=http://localhost:8642/github"
 Enter
 Type "timeout 600 python3 demo/mock-jira-api.py >/dev/null 2>&1 & MOCK_PID=$!"
 Enter
