@@ -256,6 +256,7 @@ browser), refresh and quit are listed under `?`.
 | `j` / `↓`     | Move down                                     |
 | `k` / `↑`     | Move up                                       |
 | `gg` / `G`    | Go to the top / bottom (rows, links or text)  |
+| `zz` / `zt` / `zb` | Scroll so the cursor row is in the middle / at the top / at the bottom of the screen (list rows and links) |
 | `Tab` / `h` `l` / `←` `→` | Next / previous tab               |
 | `0`–`9`       | Jump to tab by index                          |
 | `+`           | Add a new tab                                 |

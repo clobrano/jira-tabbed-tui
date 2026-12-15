@@ -118,7 +118,7 @@ type App struct {
 	detailHistView []DetailViewState // body tab/link cursor last seen at each history entry
 	pendingView   *pendingViewState  // view to restore once a back/forward fetch lands
 	refreshingKey string             // issue being force-refreshed from the detail view
-	pendingG      bool               // first g of a gg (go to top) was pressed
+	pendingPrefix string             // first key of a two-key vim motion (g of gg, z of zz/zt/zb)
 	fields        []model.Field
 	fieldSelected map[string]bool // working checkbox state (field ID → in sidebar)
 	fieldOriginal map[string]bool // snapshot when overlay opened
@@ -627,9 +627,9 @@ func (a App) isTyping() bool {
 }
 
 func (a App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	// Any key other than g cancels a half-typed gg.
-	if msg.String() != "g" {
-		a.pendingG = false
+	// A key that can't complete a half-typed gg / zz / zt / zb cancels it.
+	if !completesMotion(a.pendingPrefix, msg.String()) {
+		a.pendingPrefix = ""
 	}
 	// Quit: ctrl+c from anywhere; q from the list or the task view unless
 	// a text field has the keyboard. In dialogs q keeps its meaning (close
@@ -770,6 +770,9 @@ func (a App) handleListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "bottom":
 		tab.list = tab.list.MoveBottom()
 
+	case "scroll-center", "scroll-top", "scroll-bottom":
+		tab.list = tab.list.ScrollCursorTo(strings.TrimPrefix(key, "scroll-"))
+
 	case "enter":
 		if iss, ok := tab.list.SelectedIssue(); ok {
 			a.view = viewDetail
@@ -884,6 +887,11 @@ func (a App) handleDetailKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case "bottom":
 		a.detail = a.detail.GotoBottom()
+
+	case "scroll-center", "scroll-top", "scroll-bottom":
+		// The stored detail is sized only when drawn; size it first so the
+		// scroll knows the view's height.
+		a.detail = a.sizedDetail().ScrollCursorTo(strings.TrimPrefix(key, "scroll-"))
 
 	case "left":
 		a.detail = a.detail.SwitchBodyTab(-1)
@@ -1288,19 +1296,28 @@ func (a App) listHints() []keyHint {
 }
 
 func (a App) detailView() string {
-	tabBarView := a.titleBar() + "\n" + a.tabBar.SetActive(a.activeTab).SetWidth(a.width).View()
-	statusView := a.statusLine.SetHints(a.detailHints()).SetWidth(a.width).View()
-	contentH := a.height - lipgloss.Height(tabBarView) - lipgloss.Height(statusView)
-	if contentH < 1 {
-		contentH = 1
-	}
-	d := a.detail.SetBreadcrumb(a.detailHistory, a.detailHistIdx).
-		SetSize(a.width, contentH, a.cfg.Detail.SidebarWidth)
+	tabBarView, statusView := a.detailChrome()
 	return lipgloss.JoinVertical(lipgloss.Left,
 		tabBarView,
-		d.View(),
+		a.sizedDetail().View(),
 		statusView,
 	)
+}
+
+// detailChrome renders what surrounds the detail view: the title and tab
+// bars above, the status line below.
+func (a App) detailChrome() (top, bottom string) {
+	top = a.titleBar() + "\n" + a.tabBar.SetActive(a.activeTab).SetWidth(a.width).View()
+	bottom = a.statusLine.SetHints(a.detailHints()).SetWidth(a.width).View()
+	return top, bottom
+}
+
+// sizedDetail is the detail view fitted to the space between its chrome.
+func (a App) sizedDetail() Detail {
+	top, bottom := a.detailChrome()
+	contentH := max(a.height-lipgloss.Height(top)-lipgloss.Height(bottom), 1)
+	return a.detail.SetBreadcrumb(a.detailHistory, a.detailHistIdx).
+		SetSize(a.width, contentH, a.cfg.Detail.SidebarWidth)
 }
 
 // detailHints are the footer hints for the detail view (see listHints).
@@ -1680,18 +1697,36 @@ func (a App) navKey(msg tea.KeyMsg) string {
 	return "right"
 }
 
-// vimKey resolves the vim-style motions on top of navKey: gg is "top" and G
-// is "bottom" (unless bound to an action). After a first g it returns
-// wait=true and remembers it; the next key completes or cancels the gg.
+// twoKeyMotions are the vim motions typed as a prefix and a second key.
+var twoKeyMotions = map[string]string{
+	"gg": "top",
+	"zz": "scroll-center", // the cursor row to the middle of the screen
+	"zt": "scroll-top",    // … to the top
+	"zb": "scroll-bottom", // … to the bottom
+}
+
+// completesMotion reports whether key finishes a motion started with prefix.
+func completesMotion(prefix, key string) bool {
+	_, ok := twoKeyMotions[prefix+key]
+	return prefix != "" && ok
+}
+
+// vimKey resolves the vim-style motions on top of navKey: gg is "top", G is
+// "bottom", and zz / zt / zb scroll the cursor row to the middle / top /
+// bottom of the screen (g, G and z only when not bound to an action). After
+// a prefix (g or z) it returns wait=true and remembers it; the next key
+// completes or cancels the motion.
 func (a *App) vimKey(msg tea.KeyMsg) (key string, wait bool) {
+	if p := a.pendingPrefix; p != "" {
+		a.pendingPrefix = ""
+		if motion, ok := twoKeyMotions[p+msg.String()]; ok {
+			return motion, false
+		}
+	}
 	key = a.navKey(msg)
 	switch {
-	case key == "g" && !a.boundToAction("g"):
-		if a.pendingG {
-			a.pendingG = false
-			return "top", false
-		}
-		a.pendingG = true
+	case (key == "g" || key == "z") && !a.boundToAction(key):
+		a.pendingPrefix = key
 		return "", true
 	case key == "G" && !a.boundToAction("G"):
 		return "bottom", false

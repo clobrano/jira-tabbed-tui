@@ -186,6 +186,25 @@ func (d Detail) GotoBottom() Detail {
 	return d
 }
 
+// ScrollCursorTo scrolls the Links tab so the highlighted link sits in the
+// middle ("center"), at the "top" or at the "bottom" of the view (vim's
+// zz / zt / zb). Description and Comments have no cursor row, so they stay.
+func (d Detail) ScrollCursorTo(where string) Detail {
+	if d.bodyTab != bodyTabLinks || len(d.issue.Links) == 0 || d.vp.Height <= 0 {
+		return d
+	}
+	line := linkRowLine(d.issue.Links, d.linkCursor)
+	switch where {
+	case "center":
+		d.vp.SetYOffset(line - (d.vp.Height-1)/2)
+	case "top":
+		d.vp.SetYOffset(line)
+	case "bottom":
+		d.vp.SetYOffset(line - d.vp.Height + 1)
+	}
+	return d
+}
+
 // SetBreadcrumb sets the detail history shown above the header when more
 // than one issue has been visited.
 func (d Detail) SetBreadcrumb(keys []string, idx int) Detail {

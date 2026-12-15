@@ -219,6 +219,23 @@ func (l IssueList) MoveBottom() IssueList {
 	return l
 }
 
+// ScrollCursorTo scrolls, without moving the cursor, so the cursor row sits
+// in the middle ("center"), at the "top" or at the "bottom" of the visible
+// rows (vim's zz / zt / zb), keeping scrollMargin rows of context.
+func (l IssueList) ScrollCursorTo(where string) IssueList {
+	vis := l.visibleRows()
+	margin := min(scrollMargin, (vis-1)/2)
+	switch where {
+	case "center":
+		l.offset = l.cursor - (vis-1)/2
+	case "top":
+		l.offset = l.cursor - margin
+	case "bottom":
+		l.offset = l.cursor + margin - vis + 1
+	}
+	return l.refresh()
+}
+
 // scrollMargin is how many rows of context stay visible above and below the
 // cursor while scrolling (like vim's scrolloff).
 const scrollMargin = 2
